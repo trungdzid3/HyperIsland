@@ -22,7 +22,8 @@
 | `app/src/main/java/com/d4viddf/hyperbridge/ui/screens/settings/InfoScreen.kt` | Bộ chọn ngôn ngữ trong app (`AppCompatDelegate.setApplicationLocales`, dòng 400–480; đã thêm `"Tiếng Việt" to "vi"`) |
 | `app/src/main/java/com/d4viddf/hyperbridge/util/DocumentationUrls.kt` | Điều hướng URL tài liệu / changelog theo locale (dòng 1–76) |
 | `app/src/main/java/com/d4viddf/hyperbridge/data/` | Lưu trữ Room, DataStore, repository |
-| `app/src/main/java/com/d4viddf/hyperbridge/service/` | `NotificationReaderService`, `PermanentIslandManager`, `WidgetOverlayService`, `InlineReplyService` |
+| `app/src/main/java/com/d4viddf/hyperbridge/service/` | `NotificationReaderService`, `PermanentIslandManager`, `IslandTransitionCoordinator`, `WidgetOverlayService`, `widget/WidgetFrameDiffTracker`, `InlineReplyService` |
+| `app/src/main/java/com/d4viddf/hyperbridge/ui/components/` | `EnginePreview.kt`, `island/HyperOsIslandPreview.kt` (spring motion `0.72f/380f`, `AnimatedContent` + haptic) |
 | `app/src/main/java/com/d4viddf/hyperbridge/receiver/` | Các receiver sự kiện hệ thống, boot, action trên đảo, Shizuku/widget |
 | `app/src/main/java/com/d4viddf/hyperbridge/integration/` | Tích hợp hệ thống và bên thứ ba |
 | `app/src/main/java/com/d4viddf/hyperbridge/models/` | Data models & schema |
@@ -36,9 +37,12 @@
 | Việt hóa `app/src/main/res/values-vi/strings.xml` (1.888/1.888 mục) | Hoàn tất |
 | Thêm tùy chọn Tiếng Việt (`vi`) vào bộ chọn ngôn ngữ `InfoScreen.kt` | Hoàn tất |
 | Đổi tên ứng dụng thành **Đảo Hyper** (`strings.xml`, `values-vi/strings.xml`, `AndroidManifest.xml`) | Hoàn tất |
+| Điều phối chuyển trạng thái đảo `IslandTransitionCoordinator` + tích hợp `PermanentIslandManager` + unit test | Hoàn tất |
+| Khử nhấp nháy khung widget `WidgetFrameDiffTracker` + tích hợp `WidgetOverlayService` + unit test | Hoàn tất |
+| Nâng cấp spring physics (`0.72f/380f`), `AnimatedContent` morph và haptic cho `HyperOsIslandPreview` & `EnginePreview` | Hoàn tất |
 
 ## 6. Lưu ý kỹ thuật (Gotchas)
-- `app/build.gradle.kts` khai báo `compileSdk = 37`, trong khi thư mục SDK cục bộ mới có `android-34`, `android-35`, `android-36`. Lệnh `:app:mergeDebugResources` đã chạy **BUILD SUCCESSFUL** với JDK 21; khi biên dịch APK/compile Kotlin đầy đủ có thể cần cài `android-37` qua Android Studio SDK Manager (hoặc điều chỉnh `compileSdk`).
+- `app/build.gradle.kts` khai báo `compileSdk = 37`. Android SDK Platform 37.0 (`android-37.0`) đã được cài đặt cục bộ tại `%LOCALAPPDATA%\Android\Sdk\platforms\android-37.0`; lệnh `:app:mergeDebugResources :app:testDebugUnitTest --no-daemon` chạy **BUILD SUCCESSFUL** với JDK 21.
 - `C:\Program Files\Android\Android Studio\jbr` bị lỗi khi Gradle kiểm tra `JAVA_HOME`; hãy dùng `C:\Program Files\Java\jdk-21.0.12.1`.
 - Còn 2 chuỗi giao diện nhỏ viết cứng trong code ngoài `strings.xml` (`ThemeCreatorScreen.kt:1254` `"Description"` và `TranslatorEditorScreen.kt:5309` `"Auto (From Notification or Preset)"`), có thể chuyển vào `strings.xml` khi bắt đầu tùy biến sâu.
 - Có một số chuỗi mẫu trong `*Mockups.kt` và `EnginePreview.kt` chỉ dùng cho preview.

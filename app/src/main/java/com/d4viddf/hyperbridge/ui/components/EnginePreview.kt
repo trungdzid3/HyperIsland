@@ -1,12 +1,18 @@
 package com.d4viddf.hyperbridge.ui.components
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.EaseInOutQuart
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -42,8 +48,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
@@ -51,6 +61,12 @@ import kotlinx.coroutines.delay
 @Composable
 fun EnginePreview(isNative: Boolean) {
     var isExpanded by remember { mutableStateOf(false) }
+    val haptic = LocalHapticFeedback.current
+    val pillInteractionSource = remember { MutableInteractionSource() }
+    val dpSpringSpec = remember { spring<Dp>(dampingRatio = 0.72f, stiffness = 380f) }
+    val colorSpringSpec = remember { spring<Color>(dampingRatio = 0.72f, stiffness = 380f) }
+    val floatSpringSpec = remember { spring<Float>(dampingRatio = 0.72f, stiffness = 380f) }
+    val sizeSpringSpec = remember { spring<IntSize>(dampingRatio = 0.72f, stiffness = 380f) }
 
     LaunchedEffect(isNative) {
         while(true) {
@@ -63,24 +79,31 @@ fun EnginePreview(isNative: Boolean) {
 
     val topPadding by animateDpAsState(
         targetValue = if (isExpanded) 42.dp else 10.dp,
-        animationSpec = tween(500, easing = EaseInOutQuart),
+        animationSpec = dpSpringSpec,
         label = "yOffset"
     )
 
     val height by animateDpAsState(
         targetValue = if (isExpanded && isNative ) 130.dp else if (isExpanded && !isNative) 80.dp else 26.dp,
-        animationSpec = spring(0.8f, Spring.StiffnessLow),
+        animationSpec = dpSpringSpec,
         label = "height"
     )
 
     val width by animateDpAsState(
         targetValue = if (isExpanded) 340.dp else if (isNative) 120.dp else 200.dp,
-        animationSpec = spring(0.8f, Spring.StiffnessLow),
+        animationSpec = dpSpringSpec,
         label = "width"
     )
 
+    val cornerRadius by animateDpAsState(
+        targetValue = if (isExpanded) 24.dp else 50.dp,
+        animationSpec = dpSpringSpec,
+        label = "cornerRadius"
+    )
+
     val containerColor by animateColorAsState(
-        if (isNative && isExpanded) Color(0xFF222222) else Color.Black,
+        targetValue = if (isNative && isExpanded) Color(0xFF222222) else Color.Black,
+        animationSpec = colorSpringSpec,
         label = "color"
     )
 
@@ -114,41 +137,63 @@ fun EnginePreview(isNative: Boolean) {
                     .padding(top = topPadding)
                     .width(width)
                     .height(height)
-                    .clip(RoundedCornerShape(if (isExpanded) 24.dp else 50.dp))
-                    .background(containerColor),
+                    .clip(RoundedCornerShape(cornerRadius))
+                    .background(containerColor)
+                    .clickable(
+                        interactionSource = pillInteractionSource,
+                        indication = null
+                    ) {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        isExpanded = !isExpanded
+                    },
                 contentAlignment = Alignment.Center
             ) {
-                if (!isExpanded) {
-                    // COLLAPSED MOCKUP
-                    Row(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(horizontal = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(Icons.Default.Group, null, tint = Color.White, modifier = Modifier.size(14.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text(
-                            text = if (isNative) "" else "Alice",
-                            color = Color.White,
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Spacer(Modifier.weight(1f))
-                        // Camera cutout mock
-                        Box(Modifier
-                            .size(14.dp)
-                            .background(Color(0xFF1F1F1F), CircleShape))
-                        Spacer(Modifier.weight(1f))
-                        Text(
-                            text = if (isNative) "Alice" else "Incoming",
-                            color = Color.White,
-                            fontSize = 10.sp
-                        )
-                    }
-                } else {
-                    // EXPANDED MOCKUP
-                    if (isNative) {
+                AnimatedContent(
+                    targetState = isExpanded to isNative,
+                    transitionSpec = {
+                        (fadeIn(animationSpec = floatSpringSpec) + scaleIn(
+                            initialScale = 0.92f,
+                            animationSpec = floatSpringSpec
+                        ))
+                            .togetherWith(
+                                fadeOut(animationSpec = floatSpringSpec) + scaleOut(
+                                    targetScale = 0.92f,
+                                    animationSpec = floatSpringSpec
+                                )
+                            )
+                            .using(SizeTransform(clip = false) { _, _ -> sizeSpringSpec })
+                    },
+                    label = "enginePreviewContent"
+                ) { (expanded, native) ->
+                    if (!expanded) {
+                        // COLLAPSED MOCKUP
+                        Row(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(horizontal = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(Icons.Default.Group, null, tint = Color.White, modifier = Modifier.size(14.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                text = if (native) "" else "Alice",
+                                color = Color.White,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Spacer(Modifier.weight(1f))
+                            // Camera cutout mock
+                            Box(Modifier
+                                .size(14.dp)
+                                .background(Color(0xFF1F1F1F), CircleShape))
+                            Spacer(Modifier.weight(1f))
+                            Text(
+                                text = if (native) "Alice" else "Incoming",
+                                color = Color.White,
+                                fontSize = 10.sp
+                            )
+                        }
+                    } else if (native) {
                         // Live Update Design
                         Column(Modifier
                             .fillMaxSize()
@@ -229,8 +274,14 @@ fun EnginePreview(isNative: Boolean) {
 
 @Composable
 fun EngineOptionCard(title: String, description: String, isSelected: Boolean, onClick: () -> Unit) {
+    val haptic = LocalHapticFeedback.current
     Card(
-        onClick = onClick,
+        onClick = {
+            if (!isSelected) {
+                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            }
+            onClick()
+        },
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(
             containerColor = if (isSelected) MaterialTheme.colorScheme.primaryContainer.copy(0.3f) else MaterialTheme.colorScheme.surfaceContainerLow

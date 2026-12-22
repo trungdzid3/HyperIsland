@@ -1,11 +1,17 @@
 package com.d4viddf.hyperbridge.ui.components.island
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -54,10 +60,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.d4viddf.hyperbridge.R
@@ -133,6 +142,9 @@ fun HyperOsIslandPreview(
 ) {
     var internalMode by remember { mutableStateOf(initialMode) }
     val previewMode = mode ?: internalMode
+    val haptic = LocalHapticFeedback.current
+    val islandFloatSpring = remember { spring<Float>(dampingRatio = 0.72f, stiffness = 380f) }
+    val islandSizeSpring = remember { spring<IntSize>(dampingRatio = 0.72f, stiffness = 380f) }
 
     // A TEMPLATE translator may carry nothing but its templateId, so resolve the preset first and
     // render from that: the gallery, the design cards and the editor all see the same island.
@@ -327,6 +339,9 @@ fun HyperOsIslandPreview(
                             ToggleButton(
                                 checked = isSelected,
                                 onCheckedChange = {
+                                    if (previewMode != modeItem) {
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    }
                                     internalMode = modeItem
                                     onModeChange?.invoke(modeItem)
                                 },
@@ -405,8 +420,14 @@ fun HyperOsIslandPreview(
                     if (showChrome) {
                         androidx.compose.animation.AnimatedVisibility(
                             visible = showPill,
-                            enter = fadeIn() + androidx.compose.animation.scaleIn(initialScale = 0.85f),
-                            exit = fadeOut() + androidx.compose.animation.scaleOut(targetScale = 0.85f),
+                            enter = fadeIn(animationSpec = islandFloatSpring) + scaleIn(
+                                initialScale = 0.92f,
+                                animationSpec = islandFloatSpring
+                            ),
+                            exit = fadeOut(animationSpec = islandFloatSpring) + scaleOut(
+                                targetScale = 0.92f,
+                                animationSpec = islandFloatSpring
+                            ),
                             modifier = Modifier.align(Alignment.Center)
                         ) {
                             HyperOsCompactPill(
@@ -462,8 +483,31 @@ fun HyperOsIslandPreview(
 
             @Composable
             fun ExpandedIslandContent() {
-                Box(modifier = Modifier.then(expandedModifier)) {
-                    if (isCustomWidget) {
+                val contentStateKey = Triple(
+                    presentation.mode,
+                    template?.id ?: presentation.widgetId,
+                    isWidgetLoading
+                )
+                AnimatedContent(
+                    targetState = contentStateKey,
+                    transitionSpec = {
+                        (fadeIn(animationSpec = islandFloatSpring) + scaleIn(
+                            initialScale = 0.92f,
+                            animationSpec = islandFloatSpring
+                        ))
+                            .togetherWith(
+                                fadeOut(animationSpec = islandFloatSpring) + scaleOut(
+                                    targetScale = 0.92f,
+                                    animationSpec = islandFloatSpring
+                                )
+                            )
+                            .using(SizeTransform(clip = false) { _, _ -> islandSizeSpring })
+                    },
+                    modifier = Modifier.then(expandedModifier),
+                    label = "expandedIslandState"
+                ) { _ ->
+                    Box {
+                        if (isCustomWidget) {
                         if (effectiveWidgetDoc != null) {
                             BoxWithConstraints(
                                 modifier = Modifier
@@ -608,6 +652,7 @@ fun HyperOsIslandPreview(
                             )
                         }
                     }
+                    }
                 }
             }
 
@@ -621,7 +666,7 @@ fun HyperOsIslandPreview(
                                 .heightIn(min = minBoxHeight)
                                 .clip(RoundedCornerShape(20.dp))
                                 .background(Color(0xFF141414))
-                                .animateContentSize(animationSpec = spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMediumLow))
+                                .animateContentSize(animationSpec = islandSizeSpring)
                                 .padding(horizontal = 12.dp, vertical = 10.dp)
                         } else {
                             Modifier.heightIn(min = minBoxHeight)
@@ -637,40 +682,62 @@ fun HyperOsIslandPreview(
                     ) {
                         StatusBarContent(showPill = previewMode == IslandPreviewMode.COMPACT_PILL)
 
-                        androidx.compose.animation.AnimatedVisibility(
+                        AnimatedVisibility(
                             visible = previewMode == IslandPreviewMode.EXPANDED,
-                            enter = fadeIn(tween(220)) + androidx.compose.animation.expandVertically(expandFrom = Alignment.Top),
-                            exit = fadeOut(tween(180)) + androidx.compose.animation.shrinkVertically(shrinkTowards = Alignment.Top)
+                            enter = fadeIn(animationSpec = islandFloatSpring) +
+                                scaleIn(initialScale = 0.92f, animationSpec = islandFloatSpring) +
+                                expandVertically(expandFrom = Alignment.Top, animationSpec = islandSizeSpring),
+                            exit = fadeOut(animationSpec = islandFloatSpring) +
+                                scaleOut(targetScale = 0.92f, animationSpec = islandFloatSpring) +
+                                shrinkVertically(shrinkTowards = Alignment.Top, animationSpec = islandSizeSpring)
                         ) {
                             ExpandedIslandContent()
                         }
                     }
                 } else {
-                    when (previewMode) {
-                        IslandPreviewMode.BOTH -> {
-                            Column(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalArrangement = Arrangement.spacedBy(8.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally
-                            ) {
-                                StatusBarContent(showPill = true)
-                                ExpandedIslandContent()
+                    AnimatedContent(
+                        targetState = previewMode,
+                        transitionSpec = {
+                            (fadeIn(animationSpec = islandFloatSpring) + scaleIn(
+                                initialScale = 0.92f,
+                                animationSpec = islandFloatSpring
+                            ))
+                                .togetherWith(
+                                    fadeOut(animationSpec = islandFloatSpring) + scaleOut(
+                                        targetScale = 0.92f,
+                                        animationSpec = islandFloatSpring
+                                    )
+                                )
+                                .using(SizeTransform(clip = false) { _, _ -> islandSizeSpring })
+                        },
+                        label = "previewModeContent"
+                    ) { targetMode ->
+                        when (targetMode) {
+                            IslandPreviewMode.BOTH -> {
+                                Column(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally
+                                ) {
+                                    StatusBarContent(showPill = true)
+                                    ExpandedIslandContent()
+                                }
                             }
-                        }
-                        IslandPreviewMode.EXPANDED -> {
-                            Box(
-                                modifier = Modifier.fillMaxWidth(),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                ExpandedIslandContent()
+                            IslandPreviewMode.EXPANDED -> {
+                                Box(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    ExpandedIslandContent()
+                                }
                             }
-                        }
-                        IslandPreviewMode.COMPACT_PILL -> {
-                            Box(
-                                modifier = Modifier.fillMaxWidth(),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                StatusBarContent(showPill = true)
+                            IslandPreviewMode.COMPACT_PILL -> {
+                                Box(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    StatusBarContent(showPill = true)
+                                }
                             }
                         }
                     }

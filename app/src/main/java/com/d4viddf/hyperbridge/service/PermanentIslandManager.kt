@@ -8,6 +8,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.os.PowerManager
+import android.os.SystemClock
 import android.util.Log
 import androidx.annotation.RequiresPermission
 import androidx.core.app.NotificationCompat
@@ -38,11 +39,9 @@ class PermanentIslandManager(
 
     companion object {
         const val PERMANENT_BRIDGE_ID = 9999
-        // The dismiss path posts 9999 right after cancelling the previous focus
-        // island. Delaying the post lets HyperOS finish tearing that island down,
-        // otherwise it can swallow the re-post and leave 9999 posted but hidden.
-        private const val DISPATCH_DELAY_MS = 700L
     }
+
+    private val transitionCoordinator = IslandTransitionCoordinator()
 
     private var isPermanentIslandEnabled = false
     private var isIslandActive = false
@@ -203,6 +202,12 @@ class PermanentIslandManager(
 
     fun stop() {
         runCatching { context.unregisterReceiver(screenReceiver) }
+        synchronized(this) {
+            val jobToCancel = pendingDispatchJob
+            pendingDispatchJob = null
+            jobToCancel?.cancel()
+            transitionCoordinator.clearAll()
+        }
     }
 
     @Synchronized
@@ -248,19 +253,39 @@ class PermanentIslandManager(
         val jobToCancel = pendingDispatchJob
         pendingDispatchJob = null
         jobToCancel?.cancel()
+
+        val token = transitionCoordinator.onPostStarted(PERMANENT_BRIDGE_ID)
+        transitionCoordinator.markPendingDispatch(PERMANENT_BRIDGE_ID, token)
+        val delayMs = transitionCoordinator.computeHandoffDelayMs(
+            PERMANENT_BRIDGE_ID,
+            SystemClock.elapsedRealtime()
+        )
+
         pendingDispatchJob = scope.launch {
-            delay(DISPATCH_DELAY_MS.milliseconds)
+            if (delayMs > 0L) {
+                delay(delayMs.milliseconds)
+            }
             synchronized(this@PermanentIslandManager) {
+                if (!transitionCoordinator.shouldExecutePendingDispatch(PERMANENT_BRIDGE_ID, token)) {
+                    return@synchronized
+                }
                 pendingDispatchJob = null
                 // Re-check under the lock: the desired state may have flipped during the delay.
                 if (desiredActive()) {
-                    dispatchPermanentIsland()
+                    dispatchPermanentIsland(expectedGen = token)
+                } else {
+                    transitionCoordinator.onCancelRequested(PERMANENT_BRIDGE_ID, expectedGen = token)
                 }
             }
         }
     }
     @RequiresPermission(Manifest.permission.POST_NOTIFICATIONS)
-    private fun dispatchPermanentIsland() {
+    private fun dispatchPermanentIsland(expectedGen: Long? = null) {
+        if (expectedGen == null) {
+            transitionCoordinator.onPostStarted(PERMANENT_BRIDGE_ID)
+        } else if (transitionCoordinator.currentGeneration(PERMANENT_BRIDGE_ID) != expectedGen) {
+            return
+        }
         if (!isPosted && powerManager?.isInteractive == false) {
             Log.d(TAG, "Screen off: holding the permanent island until SCREEN_ON")
             addOnScreenOn = true
@@ -314,7 +339,11 @@ class PermanentIslandManager(
         }
     }
 
-    private fun removePermanentIsland() {
+    private fun removePermanentIsland(expectedGen: Long? = null) {
+        if (!transitionCoordinator.onCancelRequested(PERMANENT_BRIDGE_ID, expectedGen)) {
+            return
+        }
+        transitionCoordinator.markRecentRemoval(PERMANENT_BRIDGE_ID, SystemClock.elapsedRealtime())
         isPosted = false
         addOnScreenOn = false
         try {
