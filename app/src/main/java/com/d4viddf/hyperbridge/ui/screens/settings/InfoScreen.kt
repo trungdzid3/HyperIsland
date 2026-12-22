@@ -415,6 +415,7 @@ fun LanguageSelectorDialog(onDismiss: () -> Unit) {
         "繁體中文 (TW)" to "zh-TW",     // Added (Traditional Chinese)
         "Korean" to "ko",
         "Русский" to "ru",
+        "Tiếng Việt" to "vi",
         "Türkçe" to "tr",
         "Українська" to "uk"
     )
