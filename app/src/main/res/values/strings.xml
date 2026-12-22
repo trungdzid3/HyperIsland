@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Hyper Bridge</string>
+    <string name="app_name">Đảo Hyper</string>
 
     <string name="back">Back</string>
     <string name="next">Next</string>
@@ -11,7 +11,7 @@
     <string name="clear">Clear</string>
     <string name="sort_order">Sort Order</string>
 
-    <string name="welcome_title">Welcome to\nHyper Bridge</string>
+    <string name="welcome_title">Welcome to\nĐảo Hyper</string>
     <string name="welcome_subtitle">Seamlessly integrate HyperIslands into your HyperOS experience.</string>
     <string name="get_started">Get Started</string>
 

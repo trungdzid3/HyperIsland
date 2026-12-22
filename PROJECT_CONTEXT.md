@@ -1,7 +1,7 @@
 # PROJECT_CONTEXT — HyperIsland
 
 ## 1. Mục đích dự án
-Bản fork Việt hóa và nền tảng tùy biến riêng từ **HyperBridge** (`D4vidDf/HyperBridge`, Apache-2.0) cho HyperOS. Chuyển tiếp thông báo Android thông thường sang cơ chế Focus Notification / HyperIsland (Super Island) gốc của HyperOS mà không cần root (hỗ trợ tùy chọn Shizuku/Sui).
+**Đảo Hyper** — bản fork Việt hóa và nền tảng tùy biến riêng từ **HyperBridge** (`D4vidDf/HyperBridge`, Apache-2.0) cho HyperOS. Chuyển tiếp thông báo Android thông thường sang cơ chế Focus Notification / HyperIsland (Super Island) gốc của HyperOS mà không cần root (hỗ trợ tùy chọn Shizuku/Sui).
 
 ## 2. Cấu hình Git & Remote
 - `origin`: `https://github.com/trungdzid3/HyperIsland.git` (private, `auto_github_sync: true`)
@@ -35,6 +35,7 @@ Bản fork Việt hóa và nền tảng tùy biến riêng từ **HyperBridge** 
 | Tạo repo private `trungdzid3/HyperIsland` & đẩy commit gốc | Hoàn tất |
 | Việt hóa `app/src/main/res/values-vi/strings.xml` (1.888/1.888 mục) | Hoàn tất |
 | Thêm tùy chọn Tiếng Việt (`vi`) vào bộ chọn ngôn ngữ `InfoScreen.kt` | Hoàn tất |
+| Đổi tên ứng dụng thành **Đảo Hyper** (`strings.xml`, `values-vi/strings.xml`, `AndroidManifest.xml`) | Hoàn tất |
 
 ## 6. Lưu ý kỹ thuật (Gotchas)
 - `app/build.gradle.kts` khai báo `compileSdk = 37`, trong khi thư mục SDK cục bộ mới có `android-34`, `android-35`, `android-36`. Lệnh `:app:mergeDebugResources` đã chạy **BUILD SUCCESSFUL** với JDK 21; khi biên dịch APK/compile Kotlin đầy đủ có thể cần cài `android-37` qua Android Studio SDK Manager (hoặc điều chỉnh `compileSdk`).

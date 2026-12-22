@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Hyper Bridge</string>
+    <string name="app_name">Đảo Hyper</string>
     <string name="back">Quay lại</string>
     <string name="next">Tiếp theo</string>
     <string name="finish">Hoàn tất</string>
@@ -10,7 +10,7 @@
     <string name="configure">Cấu hình</string>
     <string name="clear">Xóa</string>
     <string name="sort_order">Thứ tự sắp xếp</string>
-    <string name="welcome_title">Chào mừng đến với\nHyper Bridge</string>
+    <string name="welcome_title">Chào mừng đến với\nĐảo Hyper</string>
     <string name="welcome_subtitle">Tích hợp mượt mà HyperIsland vào trải nghiệm HyperOS của bạn.</string>
     <string name="get_started">Bắt đầu</string>
     <string name="how_it_works">Cách thức hoạt động</string>
