@@ -4,7 +4,7 @@
 **Đảo Hyper** — bản fork Việt hóa và nền tảng tùy biến riêng từ **HyperBridge** (`D4vidDf/HyperBridge`, Apache-2.0) cho HyperOS. Chuyển tiếp thông báo Android thông thường sang cơ chế Focus Notification / HyperIsland (Super Island) gốc của HyperOS mà không cần root (hỗ trợ tùy chọn Shizuku/Sui).
 
 ## 2. Cấu hình Git & Remote
-- `origin`: `https://github.com/trungdzid3/HyperIsland.git` (private, `auto_github_sync: true`)
+- `origin`: `https://github.com/trungdzid3/HyperIsland.git` (public, `auto_github_sync: true`)
 - `upstream`: `https://github.com/D4vidDf/HyperBridge.git` (branch gốc: `master`)
 - Nhánh chính: `master`
 
@@ -33,7 +33,7 @@
 | Hạng mục | Trạng thái |
 | :--- | :--- |
 | Clone `D4vidDf/HyperBridge` & thiết lập `upstream` / `origin` | Hoàn tất |
-| Tạo repo private `trungdzid3/HyperIsland` & đẩy commit gốc | Hoàn tất |
+| Tạo repo `trungdzid3/HyperIsland` (đã chuyển public) & đẩy commit gốc | Hoàn tất |
 | Việt hóa `app/src/main/res/values-vi/strings.xml` (1.888/1.888 mục) | Hoàn tất |
 | Thêm tùy chọn Tiếng Việt (`vi`) vào bộ chọn ngôn ngữ `InfoScreen.kt` | Hoàn tất |
 | Đổi tên ứng dụng thành **Đảo Hyper** (`strings.xml`, `values-vi/strings.xml`, `AndroidManifest.xml`) | Hoàn tất |
